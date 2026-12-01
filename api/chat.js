@@ -54,18 +54,31 @@ JSON format must be:
       ]
     };
 
-    const response = await fetch(geminiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    const data = await response.json();
+    // Gemini sometimes returns 503 (high demand) or 429 (rate limit) briefly.
+    // Retry those a few times with a short backoff before giving up.
+    const RETRYABLE = new Set([429, 500, 503]);
+    const DELAYS_MS = [1500, 3000];
+    let response;
+    let data;
+    for (let attempt = 0; attempt <= DELAYS_MS.length; attempt++) {
+      response = await fetch(geminiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      data = await response.json();
+      if (response.ok || !RETRYABLE.has(response.status) || attempt === DELAYS_MS.length) break;
+      console.warn(`Gemini returned ${response.status}, retrying (attempt ${attempt + 2})`);
+      await new Promise((r) => setTimeout(r, DELAYS_MS[attempt]));
+    }
 
     if (!response.ok) {
       console.error("Gemini API Error details:", data);
-      return res.status(500).json({ 
-        reply: `Gemini API Error: ${data.error?.message || 'Failed to fetch from Gemini'}` 
+      const busy = response.status === 503 || response.status === 429;
+      return res.status(500).json({
+        reply: busy
+          ? '⏳ The AI service is busy right now. Please try again in a few seconds.'
+          : `Gemini API Error: ${data.error?.message || 'Failed to fetch from Gemini'}`
       });
     }
 
