@@ -2,16 +2,16 @@ import express from 'express';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 
-// Environment variables load karein (.env file se)
+// Load environment variables from the .env file
 dotenv.config();
 
 const app = express();
 
-// JSON body parser size limits ke sath configured hai
+// JSON body parser configured with size limits
 app.use(express.json({ limit: '10mb' })); 
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// BULLETPROOF CORS: Browser blocks ko bypass karne ke liye custom headers setup
+// CORS: custom headers so the browser allows cross-origin requests
 app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -28,18 +28,19 @@ const GEMINI_KEY = process.env.GEMINI_API_KEY;
 
 // Key format validator to prevent silent runtime crashes
 if (!GEMINI_KEY) {
-    console.warn("⚠️ ERROR: 'GEMINI_API_KEY' environment variable .env file mein nahi mili!");
+    console.warn("⚠️ ERROR: 'GEMINI_API_KEY' was not found in the .env file!");
 } else if (!GEMINI_KEY.startsWith("AIzaSy")) {
-    console.warn("⚠️ WARNING: Aapki API Key 'AIzaSy' se shuru nahi ho rahi. Yeh invalid ho sakti hai!");
+    console.warn("⚠️ WARNING: Your API key does not start with 'AIzaSy'. It may be invalid!");
 }
 
-// Client ko explicitly API Key pass kar ke initialize kiya taaki fallback issues na hon
+// Initialize the client with the API key explicitly to avoid fallback issues
 const ai = new GoogleGenAI({ apiKey: GEMINI_KEY });
 
 const systemPrompt = `You are an expert B2B Procurement AI Agent.
 Your job is to extract ALL requested products from the client's message and generate a structured multi-item RFQ array.
 
 CRITICAL INSTRUCTIONS:
+- Always reply in clear professional English, even if the user writes in Urdu, Roman Urdu or another language.
 - Always respond with a helpful conversational text message first.
 - Then, output a valid JSON block inside a markdown code block (\`\`\`json ... \`\`\`).
 - You MUST process ALL requested items in the request. Never limit to just one item.
@@ -81,7 +82,7 @@ app.post('/api/chat', async (req, res) => {
         if (!userInput) {
             return res.status(400).json({ 
                 success: false, 
-                error: "Request body mein 'message' field empty hai!" 
+                error: "The 'message' field in the request body is empty!"
             });
         }
 
@@ -116,7 +117,7 @@ app.post('/api/chat', async (req, res) => {
     }
 });
 
-// Port strictly 5000 par locked hai taaki app.jsx se easily sync ho sake
+// Port is fixed at 5000 so it stays in sync with App.jsx
 const PORT = 5000;
 
 app.listen(PORT, () => {

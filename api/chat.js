@@ -25,6 +25,7 @@ export default async function handler(req, res) {
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${apiKey}`;
 
     const systemPrompt = `You are a B2B Procurement AI Agent.
+Always reply in clear professional English, even if the user writes in Urdu, Roman Urdu or another language.
 Extract product requirements into standard Markdown response AND structured JSON block.
 JSON format must be:
 \`\`\`json

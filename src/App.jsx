@@ -2,13 +2,16 @@ import React, { useState, useRef, useEffect } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
+const WELCOME_TEXT = "Welcome! I'm your B2B Procurement Assistant. What materials do you need today?";
+// Earlier versions stored a Roman Urdu greeting in localStorage; replace it for returning visitors.
+const OLD_WELCOME_TEXT = 'Welcome! Main aapka B2B Procurement Assistant hoon. Aapko aaj kis material ki requirement hai?';
+
 function App() {
   // 1. LOCAL STORAGE PERSISTENCE SETUP
   const [messages, setMessages] = useState(() => {
     const saved = localStorage.getItem('b2b_chat_messages');
-    return saved ? JSON.parse(saved) : [
-      { sender: 'bot', text: 'Welcome! Main aapka B2B Procurement Assistant hoon. Aapko aaj kis material ki requirement hai?' }
-    ];
+    if (!saved) return [{ sender: 'bot', text: WELCOME_TEXT }];
+    return JSON.parse(saved).map((m) => (m.text === OLD_WELCOME_TEXT ? { ...m, text: WELCOME_TEXT } : m));
   });
 
   const [currentQuote, setCurrentQuote] = useState(() => {
@@ -72,7 +75,7 @@ function App() {
   // 3. SAVE TO HISTORY & DOWNLOAD PDF
   const handleDownloadPDF = (quoteItems = currentQuote, refId = null) => {
     if (!quoteItems || quoteItems.length === 0) {
-      alert("Koi active quote maujood nahi hai!");
+      alert("There is no active quote yet!");
       return;
     }
 
@@ -142,9 +145,9 @@ function App() {
   };
 
   const handleClearAllData = () => {
-    if (window.confirm("Kiya aap tamaam chat aur history clear karke nayi quote shuru karna chahte hain?")) {
+    if (window.confirm("Do you want to clear all chat and history and start a new quote?")) {
       localStorage.clear();
-      setMessages([{ sender: 'bot', text: 'Welcome! Main aapka B2B Procurement Assistant hoon. Aapko aaj kis material ki requirement hai?' }]);
+      setMessages([{ sender: 'bot', text: WELCOME_TEXT }]);
       setCurrentQuote([]);
       setSavedQuotesHistory([]);
     }
@@ -206,7 +209,7 @@ function App() {
                 };
               });
 
-              // APPEND NAYE ITEMS TO EXISTING MANIFEST TABLE
+              // APPEND NEW ITEMS TO EXISTING MANIFEST TABLE
               setCurrentQuote((prevQuote) => [...prevQuote, ...sanitizedItems]);
 
               if (window.innerWidth < 768) setActiveTab('quote');
