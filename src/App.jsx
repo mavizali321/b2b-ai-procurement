@@ -215,6 +215,15 @@ function App() {
               if (window.innerWidth < 768) setActiveTab('quote');
             }
             cleanText = data.reply.replace(jsonRegex, '').trim();
+            // The items are already shown in the RFQ table, so drop the markdown table
+            // and formatting from the chat bubble and keep only the plain sentences.
+            cleanText = cleanText
+              .split('\n')
+              .filter((line) => !line.trim().startsWith('|') && !/^\s*-{3,}\s*$/.test(line))
+              .map((line) => line.replace(/^#{1,6}\s*/, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/`([^`]*)`/g, '$1'))
+              .join('\n')
+              .replace(/\n{3,}/g, '\n\n')
+              .trim();
           } catch (jsonErr) {
             console.error("JSON Parsing Error:", jsonErr);
           }
@@ -292,7 +301,7 @@ function App() {
             <div className="flex-1 overflow-y-auto space-y-4 max-h-[calc(100vh-240px)] md:max-h-[calc(100vh-180px)] pr-1">
               {messages.map((msg, index) => (
                 <div key={index} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] sm:max-w-md p-4 rounded-2xl shadow-sm border border-transparent leading-relaxed text-sm ${
+                  <div className={`max-w-[85%] sm:max-w-md p-4 rounded-2xl shadow-sm border border-transparent leading-relaxed text-sm whitespace-pre-line ${
                     msg.sender === 'user' 
                       ? 'bg-indigo-600 text-white rounded-br-none' 
                       : 'bg-gray-900 text-gray-200 border-gray-800 rounded-bl-none'
