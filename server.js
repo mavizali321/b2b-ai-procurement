@@ -85,9 +85,9 @@ app.post('/api/chat', async (req, res) => {
             });
         }
 
-        // Gemini Call using gemini-1.5-flash
+        // Gemini Call (pinned versions get retired, so use the latest Flash alias)
         const response = await ai.models.generateContent({
-            model: 'gemini-1.5-flash',
+            model: process.env.GEMINI_MODEL_NAME || 'gemini-flash-latest',
             contents: userInput,
             config: {
                 systemInstruction: systemPrompt, // FIXED: Matches systemPrompt variable name

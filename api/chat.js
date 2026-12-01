@@ -18,11 +18,11 @@ export default async function handler(req, res) {
     if (!message) return res.status(400).json({ reply: 'Message required.' });
     if (!apiKey) return res.status(500).json({ reply: '❌ GEMINI_API_KEY Missing in Vercel!' });
 
-    // ✅ FIXED: Using 'gemini-1.5-flash-latest' or 'gemini-2.0-flash' which works seamlessly with REST API
-    const activeModel = process.env.GEMINI_MODEL_NAME || 'gemini-1.5-flash-latest';
-    
-    // ✅ FIXED: Endpoint updated to 'v1' instead of 'v1beta'
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1/models/${activeModel}:generateContent?key=${apiKey}`;
+    // Pinned Gemini versions get retired (1.5, then 2.5 for new keys), so default to
+    // the 'gemini-flash-latest' alias. Override with GEMINI_MODEL_NAME in Vercel if needed.
+    const activeModel = process.env.GEMINI_MODEL_NAME || 'gemini-flash-latest';
+
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${apiKey}`;
 
     const systemPrompt = `You are a B2B Procurement AI Agent.
 Extract product requirements into standard Markdown response AND structured JSON block.
